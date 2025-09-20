@@ -1,24 +1,24 @@
-import { sql } from 'drizzle-orm'
-import { musics } from '../../../db/schema/musics'
-import { music_plays } from '../../../db/schema/music_plays'
-import { companies } from '../../../db/schema/companies'
-import { buildMonthRangeCTE } from './common.queries'
+import { sql } from 'drizzle-orm';
+import { musics } from '../../../db/schema/musics';
+import { music_plays } from '../../../db/schema/music_plays';
+import { companies } from '../../../db/schema/companies';
+import { buildMonthRangeCTE } from './common.queries';
 
 export function buildMusicStatsCountQuery(year: number, month: number) {
   const endTsSql = sql`
     (make_timestamptz(${year}, ${month}, 1, 0, 0, 0, 'Asia/Seoul') + interval '1 month') - interval '1 second'
-  `
-  
+  `;
+
   return sql`
     SELECT COUNT(*)::int AS total
     FROM ${musics} m
     WHERE m.created_at <= ${endTsSql}
-  `
+  `;
 }
 
 export function buildMusicStatsQuery(year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT
@@ -36,12 +36,12 @@ export function buildMusicStatsQuery(year: number, month: number) {
       AND mp.created_at <= (SELECT month_end FROM month_range)
     GROUP BY m.id, m.title, m.artist, m.created_at
     ORDER BY valid_plays DESC, earned_rewards DESC
-  `
+  `;
 }
 
 export function buildMusicStatsCurrentQuery(year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT 
@@ -59,12 +59,12 @@ export function buildMusicStatsCurrentQuery(year: number, month: number) {
       AND mp.created_at <= (SELECT month_end FROM month_range)
     GROUP BY m.id, m.title, m.artist, m.created_at
     ORDER BY valid_plays DESC, earned_rewards DESC
-  `
+  `;
 }
 
 export function buildMusicStatsPastQuery(year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT 
@@ -82,12 +82,16 @@ export function buildMusicStatsPastQuery(year: number, month: number) {
       AND mp.created_at <= (SELECT month_end FROM month_range)
     GROUP BY m.id, m.title, m.artist, m.created_at
     ORDER BY valid_plays DESC, earned_rewards DESC
-  `
+  `;
 }
 
-export function buildMusicCompanyUsageQuery(musicId: number, year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+export function buildMusicCompanyUsageQuery(
+  musicId: number,
+  year: number,
+  month: number,
+) {
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     , plays AS (
@@ -109,7 +113,7 @@ export function buildMusicCompanyUsageQuery(musicId: number, year: number, month
     LEFT JOIN companies c ON c.id = p.company_id
     WHERE TRUE
     ORDER BY p.monthly_earned DESC, p.monthly_plays DESC
-  `
+  `;
 }
 
 export function buildMusicPlaysQuery(musicId: number) {
@@ -127,7 +131,7 @@ export function buildMusicPlaysQuery(musicId: number) {
     WHERE mp.music_id = ${musicId}
     ORDER BY mp.created_at DESC
     LIMIT 100
-  `
+  `;
 }
 
 export function buildMusicPlaysStatsQuery(musicId: number) {
@@ -144,12 +148,12 @@ export function buildMusicPlaysStatsQuery(musicId: number) {
     WHERE mp.music_id = ${musicId}
     ORDER BY mp.created_at DESC
     LIMIT 100
-  `
+  `;
 }
 
 export function buildRewardsCountQuery(year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT COUNT(*)::int AS rewarded
@@ -158,12 +162,16 @@ export function buildRewardsCountQuery(year: number, month: number) {
       AND mp.created_at <= mr.month_end
       AND mp.is_valid_play = true 
       AND mp.reward_code = '1'
-  `
+  `;
 }
 
-export function buildMusicRewardsCountQuery(musicId: number, year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+export function buildMusicRewardsCountQuery(
+  musicId: number,
+  year: number,
+  month: number,
+) {
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT COUNT(*)::int AS rewarded
@@ -171,12 +179,12 @@ export function buildMusicRewardsCountQuery(musicId: number, year: number, month
     WHERE r.music_id = ${musicId}
       AND r.reward_code = '1'
       AND r.created_at >= mr.month_start AND r.created_at <= mr.month_end
-  `
+  `;
 }
 
 export function buildValidPlaysStatsQuery(year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT
@@ -185,12 +193,12 @@ export function buildValidPlaysStatsQuery(year: number, month: number) {
       COUNT(*) FILTER (WHERE mp.is_valid_play = true AND mp.reward_code = '1')::bigint AS rewarded_plays
     FROM music_plays mp, month_range mr
     WHERE mp.created_at >= mr.month_start AND mp.created_at <= mr.month_end
-  `
+  `;
 }
 
 export function buildRevenueForecastCurrentQuery(year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT 
@@ -226,12 +234,12 @@ export function buildRevenueForecastCurrentQuery(year: number, month: number) {
         AND mp.created_at >= mr.month_start
         AND mp.created_at <= NOW()
     ) revenue_data
-  `
+  `;
 }
 
 export function buildRevenueForecastPastQuery(year: number, month: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT 
@@ -267,12 +275,15 @@ export function buildRevenueForecastPastQuery(year: number, month: number) {
         AND mp.created_at >= mr.month_start
         AND mp.created_at <= mr.month_end
     ) revenue_data
-  `
+  `;
 }
 
 export function buildRewardsFilledStatsQuery(yearMonth: string) {
-  const cte = buildMonthRangeCTE(parseInt(yearMonth.split('-')[0]), parseInt(yearMonth.split('-')[1]))
-  
+  const cte = buildMonthRangeCTE(
+    parseInt(yearMonth.split('-')[0]),
+    parseInt(yearMonth.split('-')[1]),
+  );
+
   return sql`
     ${cte}
     , plays AS (
@@ -293,7 +304,7 @@ export function buildRewardsFilledStatsQuery(yearMonth: string) {
     FROM monthly_music_rewards mmr
     LEFT JOIN plays p ON p.music_id = mmr.music_id
     WHERE mmr.year_month = ${yearMonth}
-  `
+  `;
 }
 
 export function buildRealtimeApiStatusQuery(limit: number) {
@@ -328,7 +339,7 @@ export function buildRealtimeApiStatusQuery(limit: number) {
     WHERE mp.created_at >= NOW() - INTERVAL '5 minutes'
     ORDER BY mp.created_at DESC
     LIMIT ${limit}
-  `
+  `;
 }
 
 export function buildRealtimeApiCallsQuery(limit: number) {
@@ -361,12 +372,17 @@ export function buildRealtimeApiCallsQuery(limit: number) {
     WHERE mp.created_at >= NOW() - INTERVAL '5 minutes'
     ORDER BY mp.created_at DESC
     LIMIT ${limit}
-  `
+  `;
 }
 
-export function buildCategoryTop5Query(year: number, month: number, timezone: string, limit: number) {
-  const cte = buildMonthRangeCTE(year, month)
-  
+export function buildCategoryTop5Query(
+  year: number,
+  month: number,
+  timezone: string,
+  limit: number,
+) {
+  const cte = buildMonthRangeCTE(year, month);
+
   return sql`
     ${cte}
     SELECT 
@@ -382,7 +398,7 @@ export function buildCategoryTop5Query(year: number, month: number, timezone: st
     HAVING COUNT(mp.*) FILTER (WHERE mp.is_valid_play = true AND mp.reward_code = '1') > 0
     ORDER BY valid_plays DESC
     LIMIT ${limit}
-  `
+  `;
 }
 
 export function buildRealtimeTopTracksQuery(limit: number) {
@@ -405,7 +421,7 @@ export function buildRealtimeTopTracksQuery(limit: number) {
     HAVING COUNT(mp.*) FILTER (WHERE mp.is_valid_play = true AND mp.reward_code = '1') > 0
     ORDER BY valid_plays DESC
     LIMIT ${limit}
-  `
+  `;
 }
 
 export function buildRealtimeTransactionsQuery(limit: number) {
@@ -414,11 +430,11 @@ export function buildRealtimeTransactionsQuery(limit: number) {
       to_char(created_at AT TIME ZONE 'Asia/Seoul', 'HH24:MI:SS') AS timestamp,
       'success' AS status,
       '0/0' AS processed_count,
-      '0.000 ETH' AS gas_fee,
+      '0.000 XRPL' AS gas_fee,
       '0x0000...0000' AS hash
     FROM music_plays
     WHERE created_at >= NOW() - INTERVAL '1 hour'
     ORDER BY created_at DESC
     LIMIT ${limit}
-  `
+  `;
 }
